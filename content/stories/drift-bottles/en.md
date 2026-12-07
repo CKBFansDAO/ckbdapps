@@ -11,6 +11,7 @@ person:
 voice: narrative
 author: Yixiu
 published: 2026-12-06
+talk: https://talk.nervos.org/t/ideas-cast-adrift-arthur-and-the-search-for-open-systems-arthur/11445
 ---
 
 Some people enter an ecosystem because they see a clear opportunity.

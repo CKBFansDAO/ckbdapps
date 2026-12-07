@@ -307,7 +307,7 @@
   "sy_back": "全部故事",
   "sy_fallback": "这篇故事还没有中文版，先放英文原文。",
   "sy_help_h": "想帮 {n} 一把？",
-  "sy_talk": "去 Nervos Talk 打个招呼",
+  "sy_talk": "来论坛讨论这篇故事",
   "sy_by": "本文由 {a} 与 {n} 的对话整理而成，发布前经 {n} 审阅并同意。",
   "sy_by_told": "{n} 口述，{a} 整理，发布前 {n} 已经读过并同意。",
   "sy_published": "发布于 {d}",
