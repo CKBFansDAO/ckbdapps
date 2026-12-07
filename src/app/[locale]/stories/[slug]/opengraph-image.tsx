@@ -3,10 +3,11 @@ import { getProject } from "@/lib/content/load";
 import { padIssue, storyText } from "@/lib/content/story-derive";
 import { getStory, loadStories } from "@/lib/content/stories";
 import { brandLogoDataUrl, cjkFontBase64 } from "@/lib/og";
+import { storyCoverPng } from "@/lib/story-images";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-export const alt = "CKBdapps Builder Story";
+export const alt = "Builder Story";
 
 export function generateStaticParams() {
   const slugs = loadStories().map((s) => s.slug);
@@ -17,9 +18,11 @@ export function generateStaticParams() {
 const PAGE = "#121218";
 const PURPLE = "#733dff";
 const MUT = "#a3a2b3";
+const SERIES = "Builder Story";
 
 /**
- * Share card: the whole card is one slot (white bracket, purple plug); title and "No. 04 // name // project" on the
+ * Share card. A story with a Builder Story cover (cover-en.webp / cover-zh.webp) shares that cover, so a link looks the
+ * same on every channel. Without one, a generated card: the whole card is one slot (white bracket, purple plug); title and "No. 04 // name // project" on the
  * left, the story's cover (its issue number in a smaller slot) on the right. Chinese pages use the Chinese title.
  */
 export default async function Image({ params }: { params: Promise<{ locale: string; slug: string }> }) {
@@ -29,13 +32,14 @@ export default async function Image({ params }: { params: Promise<{ locale: stri
   if (!s) return new ImageResponse(<div style={{ display: "flex", width: "100%", height: "100%", background: PAGE }} />, size);
 
   let text = storyText(s, locale);
-  const project = getProject(s.project)?.name ?? s.project;
+  const cover = await storyCoverPng(slug, text.lang, size.width, size.height);
+  if (cover) return new Response(Buffer.from(cover, "base64"), { headers: { "Content-Type": contentType } });
+  const project = getProject(s.projects[0])?.name ?? s.projects[0];
   const no = padIssue(s.no);
-  const series = (zh: boolean) => (zh ? "建设者故事" : "Builder Stories");
   const issue = (zh: boolean) => (zh ? `第 ${no} 期` : `No. ${no}`);
   let fonts: { name: string; data: ArrayBuffer; weight: 900 }[] | undefined;
   if (text.lang === "zh") {
-    const b64 = await cjkFontBase64(`CKBdapps${series(true)}${text.title}${issue(true)}${s.person.name}${project}/0123456789 `);
+    const b64 = await cjkFontBase64(`CKBdapps${SERIES}${text.title}${issue(true)}${s.person.name}${project}/0123456789 `);
     if (b64) {
       const buf = Buffer.from(b64, "base64");
       fonts = [{ name: "Noto Sans SC", data: buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), weight: 900 }];
@@ -67,7 +71,7 @@ export default async function Image({ params }: { params: Promise<{ locale: stri
             <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 26 }}>
               <img src={brand} width={40} height={40} alt="" style={{ borderRadius: 8 }} />
               CKBdapps
-              <span style={{ color: MUT }}>{series(zh)}</span>
+              <span style={{ color: MUT }}>{SERIES}</span>
             </div>
             <div style={{ display: "flex", fontSize: titleSize, lineHeight: zh ? 1.18 : 1.04, letterSpacing: zh ? 0 : -1.5 }}>{text.title}</div>
             <div style={{ display: "flex", fontSize: 26, color: MUT }}>

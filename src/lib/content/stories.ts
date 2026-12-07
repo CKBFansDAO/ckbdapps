@@ -63,7 +63,7 @@ export function loadStories(): StoryEntry[] {
     if (en.error) throw new Error(`${en.file}: ${en.error}`);
     const r = Story.safeParse(en.data);
     if (!r.success) throw new Error(`${en.file}:\n  ${formatIssues(r.error).join("\n  ")}`);
-    if (!getProject(r.data.project)) throw new Error(`${en.file}: project "${r.data.project}" does not exist`);
+    for (const slug2 of r.data.projects) if (!getProject(slug2)) throw new Error(`${en.file}: project "${slug2}" does not exist`);
     let zhText: StoryText | undefined;
     if (zh) {
       if (zh.error) throw new Error(`${zh.file}: ${zh.error}`);
@@ -88,7 +88,7 @@ export function loadStories(): StoryEntry[] {
 export const getStory = (slug: string) => loadStories().find((s) => s.slug === slug);
 
 /** Stories about one project, newest first. */
-export const storiesOf = (project: string) => loadStories().filter((s) => s.project === project);
+export const storiesOf = (project: string) => loadStories().filter((s) => s.projects.includes(project));
 
 export type StoryCard = {
   slug: string;
@@ -114,6 +114,6 @@ export function storyCard(s: StoryEntry, locale: string): StoryCard {
     minutes: (text.lang === "zh" ? s.minutes.zh : s.minutes.en) ?? s.minutes.en,
     lang: text.lang,
     person: { name: s.person.name, avatar: s.person.avatar },
-    project: { slug: s.project, name: getProject(s.project)!.name },
+    project: { slug: s.projects[0], name: getProject(s.projects[0])!.name },
   };
 }

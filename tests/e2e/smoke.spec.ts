@@ -237,7 +237,7 @@ for (const { locale, title, asideTitle, talk, submit, message, rss } of [
   {
     locale: "en",
     title: "“Hi, I’m building on CKB”",
-    asideTitle: "Why Builder Stories?",
+    asideTitle: "Why Builder Story?",
     talk: "Talk to the editor",
     submit: "submit your project",
     message: "message the editor",

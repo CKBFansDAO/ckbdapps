@@ -48,7 +48,8 @@ export default async function StoryPage({ params }: PageProps<"/[locale]/stories
   const { locale, slug } = await params;
   const s = getStory(slug);
   if (!s) notFound();
-  const p = getProject(s.project)!;
+  const p = getProject(s.projects[0])!;
+  const ps = s.projects.map((x) => getProject(x)!);
   const text = storyText(s, locale);
   const card = storyCard(s, locale);
   const blocks = renderStory(text.body, { slug, quoteBy: s.person.name, images: await storyImageSizes(slug) });
@@ -92,7 +93,7 @@ export default async function StoryPage({ params }: PageProps<"/[locale]/stories
             <StoryFoot s={s} />
           </div>
           <div className="min-w-0 lg:sticky lg:top-[calc(var(--hh)+24px)]">
-            <StoryAside s={s} p={p} />
+            <StoryAside s={s} ps={ps} />
           </div>
         </div>
         <section aria-labelledby="sy-more" className="border-t border-line py-[clamp(40px,6vw,72px)]">

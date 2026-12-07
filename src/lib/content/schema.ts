@@ -104,12 +104,12 @@ export const Story = z
   .object({
     title: z.string().min(1), // a line about the story, not the project name
     dek: z.string().min(1), // one sentence under the title
-    project: z.string().regex(SLUG), // content/projects/<project>.md, directory or proofs
+    projects: z.array(z.string().regex(SLUG)).min(1).max(4), // content/projects/<slug>.md, directory or proofs; the first is the primary one
     person: z
       .object({
         name: z.string().min(1),
         avatar: z.string().regex(/^[\w.-]+\.webp$/, "a .webp file next to en.md").optional(), // any image they chose
-        links: z.object({ github: storyHandle, x: storyHandle, telegram: storyHandle }).strict().partial().optional(),
+        links: z.object({ talk: storyHandle, github: storyHandle, x: storyHandle, telegram: storyHandle }).strict().partial().optional(), // talk: Nervos Talk username, for "message them"
       })
       .strict(),
     voice: z.enum(["narrative", "as-told-to"]).default("narrative"),

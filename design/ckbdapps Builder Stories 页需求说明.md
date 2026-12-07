@@ -4,7 +4,7 @@ Nov 17, 2026 · @Someone
 
 ## 概述
 
-在 ckbdapps 新增 Builder Stories（建设者故事）栏目，用于发布和长期展示 CKB 开发者的叙事故事，形式参考 GitHub ReadME 的 Developer Stories，编号和封面参考 The ReadME Podcast。
+在 ckbdapps 新增 Builder Story 栏目（系列名统一写作 Builder Story，中英文都不翻译、不用复数），用于发布和长期展示 CKB 开发者的叙事故事，形式参考 GitHub ReadME 的 Developer Stories，编号和封面参考 The ReadME Podcast。
 
 **范围**
 
@@ -51,7 +51,7 @@ Nov 17, 2026 · @Someone
 | `/{locale}/stories/feed.xml` | RSS | 静态生成，每种语言一份 |
 | 顶部导航 | 新增「Stories / 故事」（`n_stories`），放在 Explore 之后；同时去掉 Map。导航变为：首页、探索、故事、减半、数据 | 固定 |
 | 首页 | 在 Start here 之后增加一个「Builder Stories」区块：最新一篇的卡片，加一个「分享你的故事」空位（`EmptySlot`） | 取发布日期最新的一篇，和「Newly listed」一样按日期推导；一篇都没有时不显示该区块 |
-| 项目详情页 | 在 hero 里显示「读读 <昵称> 的故事」标识，链接到对应故事；有多篇时显示最新一篇，并附「还有 N 篇」 | 由 story 的 `project` 字段反向推导，项目文件不动 |
+| 项目详情页 | 在 hero 里显示「读读 <昵称> 的故事」标识，链接到对应故事；有多篇时显示最新一篇，并附「还有 N 篇」 | 由 story 的 `projects` 字段反向推导，项目文件不动 |
 
 页脚这次不加链接，以后统一规划。去掉导航里的 Map 后，生态地图仍然在首页，`/#map` 照常可用。
 
@@ -77,16 +77,23 @@ content/stories/<slug>/zh.md       # 可选：title / dek + 中文正文
 content/stories/<slug>/*.webp      # 可选：头像、截图；宽度 ≤1600px
 ```
 
+命名规则：
+
+- **目录名（也是 URL）跟着这一篇故事走，不跟着人走。** 用这篇故事的主题取一个短的英文 slug（小写、`a-z0-9-`），例如第 01 期是 `drift-bottles`，网址是 `/stories/drift-bottles`。同一位开发者以后再接受采访，就是另一个目录、另一个网址；不要用人名做目录名，也不要在目录名里写期号（期号由 `published` 自动推出，写进目录名会和它打架）。目录名发布后不再改。
+- **图片和 md 放在同一层，不再分子目录。** 文件名用英文描述内容，例如 `centre-pompidou.webp`，不用 `image 1.png` 这类导出名；只收 WebP，宽度 ≤1600px。Markdown 里写 `![图注](./centre-pompidou.webp)`，方括号里的文字就是页面上的图注，中英文各写各的。
+- **代码用代码块，不用截图**：可复制、可搜索、读屏软件能读。
+- 从 Notion 等工具导出的原稿、图片原图放在 `design/stories-res/drafts/<slug>/`（不进 git），`content/stories/` 里只放发布用的文件。
+
 ```ts
 // src/lib/content/schema.ts（新增）
 export const Story = z.object({
   title: z.string(),                       // 主题句，不是项目名
   dek: z.string(),                         // 副标题，一句话
-  project: z.string(),                     // content/projects 里的 slug，必须存在（主站或 proofs）
+  projects: z.array(z.string()).min(1).max(4),  // content/projects 里的 slug 列表，必须存在（主站或 proofs）；第一个是主项目
   person: z.object({
     name: z.string(),                      // 文中称呼，默认是 handle；只有本人愿意时才用真名
     avatar: z.string().optional(),         // 同目录下的文件名，任何本人愿意给的图；缺省时用 Identicon
-    links: z.object({ github: z.string(), x: z.string(), telegram: z.string() }).partial().optional(),
+    links: z.object({ talk: z.string(), github: z.string(), x: z.string(), telegram: z.string() }).partial().optional(), // talk：Nervos Talk 用户名，页面上显示「在 Nervos Talk 私信 {昵称}」，联系开发者统一走 Talk 私信
   }),
   voice: z.enum(['narrative', 'as-told-to']).default('narrative'),
   author: z.string(),                      // 例如 "Yixiu"，页面上只显示名字，不加头衔
@@ -108,7 +115,7 @@ export const Story = z.object({
 
 **校验规则**（加入 `validate:content`）
 
-- `project` 必须对应一个已存在的项目文件
+- `projects` 里每个 slug 都必须对应一个已存在的项目文件；第一个是主项目（署名行、侧栏完整卡片），其余在侧栏以紧凑行列出
 - 引用的图片必须存在
 - `zh.md` 里不得出现共享字段
 - 正文里不得有原始 HTML
@@ -180,7 +187,7 @@ issue 表单的字段和 SOP 的提名表一致，只是改成自荐的口吻，
 
 ## 分享、SEO 与机器可读
 
-- **分享卡片**：`src/app/[locale]/stories/[slug]/opengraph-image.tsx`，1200×630，深色底，整张卡就是一个 slot 方框加紫色插头。左边是「CKBdapps · Builder Stories」、标题（`.wide`）、「No. 04 // 昵称 // 项目名」；右边是封面。中文页用中文标题；没有 `zh.md` 时用英文卡片
+- **分享卡片**：`src/app/[locale]/stories/[slug]/opengraph-image.tsx`，1200×630。故事目录里有品牌封面 `cover-en.webp` / `cover-zh.webp`（1600×900，由 `design/builder-story/export.mjs` 生成）时，就用这张封面，铺在纸色底上，这样链接从 ckbdapps 分享出去，和 X、Talk 上发的是同一张图；中文页用 `cover-zh.webp`，没有 `zh.md` 时用英文封面。没有封面时退回程序生成的卡片：深色底，整张卡就是一个 slot 方框加紫色插头，左边是「CKBdapps · Builder Story」、标题（`.wide`）、「No. 04 // 昵称 // 项目名」，右边是期数封面
 - **页面元信息**：`<title>` 为「标题 · Builder Stories · CKBdapps」，description 用 `dek`；`og:type=article`、`article:published_time`；canonical 指向当前语言；hreflang 只列出有对应语言文件的版本（英文总是有）
 - **JSON-LD**：详情页输出 `Article`（headline、description、datePublished、dateModified = 最近一次更正的日期或发布日期、author 为 Person「Yixiu」、about 指向项目页、image 为 OG 图）；汇总页输出 `CollectionPage` 加 `ItemList`
 - **RSS**：`/{locale}/stories/feed.xml`，每篇一条：标题、dek、链接、发布日期；汇总页 `<head>` 里加 `<link rel="alternate" type="application/rss+xml">`，页面底部也放一个 RSS 链接
@@ -228,3 +235,11 @@ issue 表单的字段和 SOP 的提名表一致，只是改成自荐的口吻，
 | 汇总页标题 | A：「Hi, I build on \[CKB\]」/「你好，我在 \[CKB\] 上做东西」 |
 | Talk 私信 | Yixiu：`yixiu.ckbfans.bit` |
 | SOP 首次联系模板 | 保留「from the CKB DevRel team」：邀请时带上头衔更显真诚；页面上不出现头衔 |
+
+## 品牌与站内设计的分工
+
+Builder Story 有自己的品牌（引号标志、纸色/墨色/信号红、Instrument Serif），用在站外：X、LinkedIn、Nervos Talk、微信等渠道的封面、引语卡和头像。
+
+- **站内页面保持 ckbdapps 设计系统**（紫色、slot 标志形、Archivo），不引入 Builder Story 的配色和字体。站内唯一带 Builder Story 品牌的是分享卡片用的封面图。
+- **品牌源文件**在 `design/builder-story/`（纳入 git）：`logo/` 是 SVG 源文件，`templates/` 是封面、竖版图、引语卡和横幅的模板，`export.mjs` 生成全部素材，`export/brand/` 是头像和横幅成品。每期素材由 `export.mjs` 重新生成，不进 git。
+- **完整的品牌规范只放在 Notion**，供同事查阅，不在网站上公开。`design/builder-story/guidelines.md` 是导入 Notion 的源文件（配图用 `export-notion.mjs` 生成），`guidelines.html` 是同一份内容的本地预览。
