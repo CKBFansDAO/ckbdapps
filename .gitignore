@@ -52,6 +52,9 @@ next-env.d.ts
 # screenshot
 /design/screenshots
 /design/stories-res
+# Builder Story renders: regenerate with design/builder-story/export.mjs; the brand avatars and banners stay
+/design/builder-story/export/*
+!/design/builder-story/export/brand/
 
 # skills
 /.agents/

@@ -1,0 +1,22 @@
+// One entry per published story. Add the next one here, then run `node design/builder-story/export.mjs 02`.
+// title: the story title. quotes: sentences in the builder's own words, copied exactly from the published story;
+// the first is used on the cover, all of them become quote cards.
+window.STORIES = {
+  "01": {
+    slug: "drift-bottles",
+    name: "Arthur Zhang",
+    project: { en: "CellScript · Myelin", zh: "CellScript · Myelin" },
+    title: {
+      en: "Ideas in drift bottles: Arthur and the search for open systems",
+      zh: "把想法装进漂流瓶：Arthur 与开放系统的探索",
+    },
+    quotes: [
+      { en: "The territory of freedom needs rules to define and provide it.", zh: "自由的疆域，是需要规则来定义和提供的。" },
+      {
+        en: "My mentality is more like throwing bottles with ideas inside into the ocean, because over the years I have picked up many bottles left by people before me.",
+        zh: "我的心态可能更像是往海里扔一些装着思想的漂流瓶，因为在过去很多年里，我自己也捡起过许多前人留下的漂流瓶。",
+      },
+      { en: "Always finish the work you start, and let your ideas take on a life of their own.", zh: "完成你开始的工作，然后让你的想法拥有自己的生命。" },
+    ],
+  },
+};
