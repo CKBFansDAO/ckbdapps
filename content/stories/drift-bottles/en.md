@@ -1,5 +1,5 @@
 ---
-title: "Ideas in bottles set adrift: Arthur and the search for open systems"
+title: "Ideas Cast Adrift: Arthur and the search for open systems"
 dek: From architecture to distributed systems, from CellScript to a new L2 experiment. What Arthur hopes to leave behind is not a single project but engineering work that others can pick up, inherit and keep developing.
 projects:
   - cellscript
@@ -355,7 +355,7 @@ That may also explain why his exploration has spread from a programming language
 
 Each step forward meets new problems, and each attempt may change what he understood before.
 
-## Ideas in bottles set adrift
+## Ideas Cast Adrift
 
 At the end of the interview I asked Arthur what he hopes to leave behind in the Nervos ecosystem.
 

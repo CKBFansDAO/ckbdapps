@@ -7,7 +7,7 @@ window.STORIES = {
     name: "Arthur Zhang",
     project: { en: "CellScript · Myelin", zh: "CellScript · Myelin" },
     title: {
-      en: "Ideas in bottles set adrift: Arthur and the search for open systems",
+      en: "Ideas Cast Adrift: Arthur and the search for open systems",
       zh: "把想法装进漂流瓶：Arthur 与开放系统的探索",
     },
     quotes: [
