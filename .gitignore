@@ -51,6 +51,10 @@ next-env.d.ts
 
 # screenshot
 /design/screenshots
+/design/stories-res
+# Builder Story renders: regenerate with design/builder-story/export.mjs; the brand avatars and banners stay
+/design/builder-story/export/*
+!/design/builder-story/export/brand/
 
 # skills
 /.agents/
@@ -64,3 +68,6 @@ skills-lock.json
 
 # Local Netlify folder
 .netlify
+
+# Builder Story pictures, copied from content/stories by scripts/sync-story-assets.ts
+/public/stories/

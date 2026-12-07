@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     "legacy/**",
     // Output of a local `netlify build` / `netlify deploy`
     ".netlify/**",
+    // Local story drafts and brand tooling (gitignored)
+    "design/stories-res/**",
   ]),
 ]);
 
