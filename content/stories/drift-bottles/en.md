@@ -1,5 +1,5 @@
 ---
-title: "Ideas in drift bottles: Arthur and the search for open systems"
+title: "Ideas in bottles set adrift: Arthur and the search for open systems"
 dek: From architecture to distributed systems, from CellScript to a new L2 experiment. What Arthur hopes to leave behind is not a single project but engineering work that others can pick up, inherit and keep developing.
 projects:
   - cellscript
@@ -57,11 +57,11 @@ The building puts many services that are normally hidden inside on its outside, 
 
 Another is the Nakagin Capsule Tower by Kisho Kurokawa.
 
-The building consisted of two cores and a series of prefabricated capsules, each of which could be replaced on its own. Kurokawa wanted a building that was not fixed forever once finished, but an organic system that could keep renewing and evolving.
+The building consisted of two cores and a series of prefabricated capsules, each of which was designed to be replaced on its own. Kurokawa wanted a building that was not fixed forever once finished, but an organic system that could keep renewing and evolving.
 
 Arthur says there is already a little of the Cell's metabolism in that.
 
-![Nakagin Capsule Tower, Tokyo: prefabricated capsules hung on two cores, each one replaceable on its own.](./nakagin-capsule-tower.webp)
+![Nakagin Capsule Tower, Tokyo: prefabricated capsules hung on two cores, each one designed to be independently replaceable.](./nakagin-capsule-tower.webp)
 
 These two examples later became a key to understanding his design ideas.
 
@@ -138,6 +138,8 @@ What Arthur values most is the restraint of the Cell model.
 A Cell is a resource with a clear boundary, with its own data, capacity, authorisation logic and state constraints. It can be created, consumed, and reappear in a new state.
 
 At the same time, Lock Script and Type Script carry different responsibilities: the first decides who may control a resource, the second defines the rules the resource must obey.
+
+In doing so, the Cell model returns much of the authority to define semantics to developers.
 
 This design does not decide in advance, on developers' behalf, what every asset, application or protocol should look like.
 
@@ -285,7 +287,7 @@ If the experiments succeed, what flows back to CKB L1 need not be one new featur
 
 Arthur has also imagined a protocol family made of different execution environments:
 
-- an off-chain execution environment on the same VM, working in milliseconds;
+- an off-chain execution environment with shared VM semantics, operating at millisecond timescales;
 - a high-performance Cell-based L2 that confirms in seconds;
 - CKB's proof-of-work L1, providing state security, final settlement and a cryptographic source of entropy.
 
@@ -353,7 +355,7 @@ That may also explain why his exploration has spread from a programming language
 
 Each step forward meets new problems, and each attempt may change what he understood before.
 
-## Ideas in drift bottles
+## Ideas in bottles set adrift
 
 At the end of the interview I asked Arthur what he hopes to leave behind in the Nervos ecosystem.
 
@@ -389,6 +391,6 @@ Perhaps this is what Arthur wants to leave behind:
 
 not a road already planned, but starting points worth picking up.
 
-And who will find the next drift bottle, and where will they take it?
+And who will find the next bottle, and where will they take it?
 
 We will leave that to the future.
