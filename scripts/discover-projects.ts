@@ -17,6 +17,7 @@ import { CONTENT_DIR } from "@/lib/content/schema";
 import { LOGOS_DIR, PROJECTS_DIR, readProjectFiles } from "@/lib/content/load";
 import {
   type Candidate,
+  type CheckedCandidate,
   githubRepo,
   guessCategories,
   isHomepageCandidate,
@@ -31,6 +32,7 @@ import {
   pageMeta,
   projectFile,
   PROTOTYPE,
+  selectProposals,
   siteKey,
   slugify,
 } from "@/lib/discovery";
@@ -156,9 +158,7 @@ async function fromBiweekly(notes: string[]): Promise<Candidate[]> {
 
 // ---- checks and output ---------------------------------------------------------------------------
 
-type Checked = Candidate & { ok: boolean; status: string; icon?: string; reason?: string; categories: string[]; slug: string };
-
-async function check(c: Candidate): Promise<Checked> {
+async function check(c: Candidate): Promise<CheckedCandidate> {
   const res = await get(c.url);
   const html = res?.ok ? res.body : "";
   const meta = html ? pageMeta(html, res!.url) : {};
@@ -187,8 +187,8 @@ async function writeLogo(slug: string, icon: string) {
   }
 }
 
-function report(proposed: Checked[], held: Checked[], notes: string[], logos: Set<string>): string {
-  const row = (c: Checked, extra: string) => `| ${c.name} | ${c.url} | ${c.github ?? ""} | ${extra} | ${c.source.replace(/^.*?: /, "")} |`;
+function report(proposed: CheckedCandidate[], held: CheckedCandidate[], notes: string[], logos: Set<string>): string {
+  const row = (c: CheckedCandidate, extra: string) => `| ${c.name} | ${c.url} | ${c.github ?? ""} | ${extra} | ${c.source.replace(/^.*?: /, "")} |`;
   return [
     `Weekly discovery of CKB projects that are not listed yet, from [CKB Pulse](${PULSE_URL}) and the [CKB Ecosystem Biweekly Update](https://talk.nervos.org/t/9821).`,
     "",
@@ -233,9 +233,7 @@ async function main() {
     return true;
   });
   const checked = await inBatches(fresh, 6, check);
-  const taken = new Set(files.map((f) => f.slug));
-  const proposed = checked.filter((c) => c.ok && c.slug && !taken.has(c.slug) && taken.add(c.slug));
-  const held = checked.filter((c) => !proposed.includes(c));
+  const { proposed, held } = selectProposals(checked, known, files.map((f) => f.slug));
 
   const logos = new Set<string>();
   if (WRITE) {
