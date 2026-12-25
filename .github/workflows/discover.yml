@@ -1,7 +1,7 @@
 name: Discover projects
 
-# Weekly: look for CKB projects that are not listed yet (CKB Pulse + the biweekly update on Nervos
-# Talk) and open a draft pull request with starter files for a maintainer to review. Nothing is
+# Weekly: find unlisted projects from CKB Pulse and the two Nervos Talk sources.
+# Open a draft pull request with starter files for a maintainer to review. Nothing is
 # listed without that review. See scripts/discover-projects.ts.
 on:
   schedule:
