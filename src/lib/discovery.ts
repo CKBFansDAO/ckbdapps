@@ -132,6 +132,39 @@ export function isKnown(c: Pick<Candidate, "name" | "url" | "github">, known: Kn
   );
 }
 
+export type CheckedCandidate = Candidate & {
+  ok: boolean;
+  status: string;
+  icon?: string;
+  reason?: string;
+  categories: string[];
+  slug: string;
+};
+
+/** Select only after check() has resolved the final names. Held candidates never reserve a name or slug. */
+export function selectProposals(checked: CheckedCandidate[], known: Known, existingSlugs: Iterable<string>) {
+  const takenSlugs = new Set(existingSlugs);
+  const acceptedNames = new Set<string>();
+  const proposed: CheckedCandidate[] = [];
+  const held: CheckedCandidate[] = [];
+
+  for (const c of checked) {
+    const key = nameKey(c.name);
+    if (!c.ok) held.push(c);
+    else if (isKnown(c, known)) held.push({ ...c, reason: "already listed or ignored" });
+    else if (acceptedNames.has(key)) held.push({ ...c, reason: "same name as another proposed project" });
+    else if (!c.slug) held.push({ ...c, reason: "name does not produce a valid slug" });
+    else if (takenSlugs.has(c.slug)) held.push({ ...c, reason: "slug already in use" });
+    else {
+      takenSlugs.add(c.slug);
+      acceptedNames.add(key);
+      proposed.push(c);
+    }
+  }
+
+  return { proposed, held };
+}
+
 export type Network = "mainnet" | "testnet" | "unknown";
 
 /**

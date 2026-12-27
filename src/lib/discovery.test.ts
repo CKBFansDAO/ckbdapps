@@ -3,6 +3,7 @@ import test from "node:test";
 import YAML from "yaml";
 import { Project } from "./content/schema";
 import {
+  type CheckedCandidate,
   firstSentence,
   githubRepo,
   guessCategories,
@@ -15,6 +16,7 @@ import {
   networkOf,
   pageMeta,
   projectFile,
+  selectProposals,
   siteKey,
   slugify,
 } from "./discovery";
@@ -60,6 +62,40 @@ test("known projects match by site, own subdomain, repo, name and the ignore lis
   assert.ok(c("World3", "https://www.world3.ai/"), "ignored site");
   assert.ok(!c("Other app", "https://other.vercel.app/"), "shared hosting is not one domain");
   assert.ok(!c("New", "https://github.com/someone/else"), "github.com itself is never a known site");
+});
+
+function checkedCandidate(name: string, url: string, extra: Partial<CheckedCandidate> = {}): CheckedCandidate {
+  return { name, url, description: "", source: "", context: "", categories: ["Tools"], slug: slugify(name), ok: true, status: "200", ...extra };
+}
+
+test("selection holds a Pulse candidate that resolves to a listed name under a different slug", () => {
+  const known = knownFrom([{ name: "Quantum Purse", url: "https://existing.example", github: "owner/wallet" }], []);
+  const candidate = checkedCandidate("", "https://new.example", { github: "other/wallet" });
+  assert.equal(isKnown(candidate, known), false);
+  const resolved = { ...candidate, name: "Quantum Purse", slug: "quantum-purse" };
+  const unrelated = checkedCandidate("Other App", "https://other.example");
+  const { proposed, held } = selectProposals([resolved, unrelated], known, ["quantumpurse"]);
+
+  assert.deepEqual(proposed, [unrelated]);
+  assert.deepEqual(held, [{ ...resolved, reason: "already listed or ignored" }]);
+});
+
+test("selection keeps the first eligible normalized name in a batch and does not let held ones reserve it", () => {
+  const rejected = checkedCandidate("Demo… App", "https://demo.example", { ok: false, reason: "testnet only" });
+  const first = checkedCandidate("DemoApp", "https://live.example");
+  const duplicate = checkedCandidate("demo-app", "https://alternate.example");
+  const { proposed, held } = selectProposals([rejected, first, duplicate], knownFrom([], []), []);
+
+  assert.notEqual(first.slug, duplicate.slug);
+  assert.deepEqual(proposed, [first]);
+  assert.deepEqual(held, [rejected, { ...duplicate, reason: "same name as another proposed project" }]);
+});
+
+test("selection still holds candidates that would overwrite a project file", () => {
+  const collision = checkedCandidate("Fiber Map", "https://new.example");
+  const { proposed, held } = selectProposals([collision], knownFrom([], []), ["fiber-map"]);
+  assert.deepEqual(proposed, []);
+  assert.deepEqual(held, [{ ...collision, reason: "slug already in use" }]);
 });
 
 test("networkOf: mainnet only when it says it is live there, or never names testnet", () => {
