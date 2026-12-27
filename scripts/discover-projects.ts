@@ -1,7 +1,8 @@
 /**
- * Finds CKB projects that are not listed yet, from two public sources:
+ * Finds CKB projects that are not listed yet, from three public sources:
  *   - CKB Pulse (every CKB repository active on GitHub), via each repo's homepage
  *   - the recent posts of the CKB Ecosystem Biweekly Update thread on Nervos Talk
+ *   - recent topics in the Applications & Ecosystem category on Nervos Talk
  * Candidates with a working site, not testnet-only and not a demo become starter files in
  * content/projects/ (with --write) for a maintainer to review in a pull request. Everything else is
  * listed in the report with the reason it was held back.
@@ -17,6 +18,8 @@ import { CONTENT_DIR } from "@/lib/content/schema";
 import { LOGOS_DIR, PROJECTS_DIR, readProjectFiles } from "@/lib/content/load";
 import {
   type Candidate,
+  type CategoryTopic,
+  categoryTopicPage,
   type CheckedCandidate,
   githubRepo,
   guessCategories,
@@ -35,6 +38,7 @@ import {
   selectProposals,
   siteKey,
   slugify,
+  talkTopicId,
 } from "@/lib/discovery";
 import { PULSE_URL } from "@/lib/site";
 
@@ -44,6 +48,10 @@ const REPORT = args.includes("--report") ? args[args.indexOf("--report") + 1] : 
 const PULSE = process.env.PULSE_STATE_URL ?? new URL("api/state", PULSE_URL).href;
 const TALK = "https://talk.nervos.org";
 const TOPIC = process.env.BIWEEKLY_TOPIC ?? "9821";
+const APPLICATIONS = "/c/applications-ecosystem/70";
+const APPLICATIONS_ID = 70;
+const MAX_CATEGORY_PAGES = 6;
+const MAX_CATEGORY_TOPICS = 120;
 const SINCE = Date.now() - Number(process.env.DISCOVERY_DAYS ?? 42) * 86_400_000;
 const TODAY = new Date().toISOString().slice(0, 10);
 const UA = { "user-agent": "ckbdapps-discovery (+https://ckbdapps.com)" };
@@ -117,9 +125,29 @@ async function fromPulse(skipRepos: Set<string>, notes: string[]): Promise<Candi
 type Post = { post_number: number; username: string; created_at: string; cooked: string };
 type Topic = { title: string; post_stream: { stream: number[]; posts: Post[] } };
 
-async function fromBiweekly(notes: string[]): Promise<Candidate[]> {
+/** Share extraction and avoid duplicate requests even when a roundup links to an alternate slug or reply. */
+async function fromThread(id: string, source: string, seenTopics: Set<string>, anchor?: string): Promise<Candidate | undefined> {
+  if (seenTopics.has(id) || id === TOPIC) return undefined;
+  seenTopics.add(id);
+  const t = await json<Topic>(`${TALK}/t/${id}.json`);
+  const first = t?.post_stream?.posts?.[0];
+  if (!t || !first) {
+    seenTopics.delete(id); // Let the other source retry a failed fetch.
+    return undefined;
+  }
+  const hrefs = linksIn(first.cooked).map((l) => l.href);
+  const site = hrefs.find((h) => isHomepageCandidate(h) && isSiteRoot(h));
+  if (!site) return undefined;
+  const name = (anchor && anchorName(anchor)) || nameFromThreadTitle(t.title);
+  const key = name.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const github = hrefs.map(githubRepo).find((r) => !!r && key.length > 2 && r.replace(/[^a-z0-9/]/g, "").split("/").some((part) => part.includes(key) || key.includes(part)));
+  const body = text(first.cooked);
+  return { name, url: site, description: body, github, source: `${source}: ${TALK}/t/${id}`, context: `${t.title} ${body}` };
+}
+
+async function fromBiweekly(notes: string[], seenTopics: Set<string>): Promise<Candidate[]> {
   const topic = await json<Topic>(`${TALK}/t/${TOPIC}.json`);
-  if (!topic) return notes.push(`Biweekly: could not read ${TALK}/t/${TOPIC}`), [];
+  if (!topic?.post_stream?.posts?.[0]) return notes.push(`Biweekly: could not read ${TALK}/t/${TOPIC}`), [];
   const author = topic.post_stream.posts[0].username;
   const ids = topic.post_stream.stream;
   const posts: Post[] = [];
@@ -133,27 +161,47 @@ async function fromBiweekly(notes: string[]): Promise<Candidate[]> {
   const seen = new Set<string>();
   const links = recent.flatMap((p) => linksIn(p.cooked)).filter((l) => !seen.has(l.href) && seen.add(l.href));
   const found = await inBatches(links, 2, async ({ text: anchor, href }): Promise<Candidate | undefined> => {
-    const thread = /^https:\/\/talk\.nervos\.org\/t\/[^/]+\/(\d+)/.exec(href);
+    const thread = talkTopicId(href);
     if (!thread) {
       const name = anchorName(anchor);
       // A bare link in the update: only a site's front page counts, and only under a name.
       return name && isHomepageCandidate(href) && isSiteRoot(href) ? { name, url: href, description: "", source: "Biweekly update", context: "" } : undefined;
     }
-    // A forum thread about a project: its first post links the product's site (and often the repo).
-    const t = await json<Topic>(`${TALK}/t/${thread[1]}.json`);
-    const first = t?.post_stream.posts[0];
-    if (!t || !first) return undefined;
-    const hrefs = linksIn(first.cooked).map((l) => l.href);
-    const site = hrefs.find((h) => isHomepageCandidate(h) && isSiteRoot(h));
-    if (!site) return undefined;
-    const name = anchorName(anchor) ?? nameFromThreadTitle(t.title);
-    const key = name.toLowerCase().replace(/[^a-z0-9]/g, "");
-    // Posts link libraries and references too: keep a repo only when its name matches the project.
-    const github = hrefs.map(githubRepo).find((r) => !!r && key.length > 2 && r.replace(/[^a-z0-9/]/g, "").split("/").some((part) => part.includes(key) || key.includes(part)));
-    const body = text(first.cooked);
-    return { name, url: site, description: body, github, source: `Biweekly update: ${TALK}/t/${thread[1]}`, context: `${t.title} ${body}` };
+    return fromThread(thread, "Biweekly update", seenTopics, anchor);
   });
   return found.filter((c): c is Candidate => !!c);
+}
+
+// The list is sorted by activity, not creation date. Skip pinned introductory topics and subcategories.
+async function fromApplications(notes: string[], seenTopics: Set<string>): Promise<Candidate[]> {
+  type CategoryList = { topic_list: { topics: CategoryTopic[]; more_topics_url?: string } };
+  const topicIds = new Set<string>();
+  let pages = 0;
+  let truncated = false;
+  for (let page = 0; page < MAX_CATEGORY_PAGES; page++) {
+    const list = await json<CategoryList>(`${TALK}${APPLICATIONS}.json?page=${page}`);
+    if (!Array.isArray(list?.topic_list?.topics)) {
+      notes.push(`Applications & Ecosystem: could not read page ${page + 1} of ${TALK}${APPLICATIONS}`);
+      break; // Keep the other sources and any successfully read pages.
+    }
+    pages++;
+    const { ids, hasRecent } = categoryTopicPage(list.topic_list.topics, APPLICATIONS_ID, SINCE, TOPIC);
+    for (const id of ids) {
+      if (seenTopics.has(id) || topicIds.has(id)) continue;
+      if (topicIds.size >= MAX_CATEGORY_TOPICS) {
+        truncated = true;
+        break;
+      }
+      topicIds.add(id);
+    }
+    if (truncated || !hasRecent || !list.topic_list.more_topics_url) break;
+    if (page + 1 === MAX_CATEGORY_PAGES) truncated = true;
+  }
+  if (truncated) notes.push("Applications & Ecosystem: scan limit reached, older topics may be omitted");
+  const found = await inBatches([...topicIds], 2, (id) => fromThread(id, "Applications & Ecosystem", seenTopics));
+  const candidates = found.filter((c): c is Candidate => !!c);
+  notes.push(`Applications & Ecosystem: ${pages} page(s), ${topicIds.size} additional topic(s) checked, ${candidates.length} site candidate(s)`);
+  return candidates;
 }
 
 // ---- checks and output ---------------------------------------------------------------------------
@@ -188,9 +236,9 @@ async function writeLogo(slug: string, icon: string) {
 }
 
 function report(proposed: CheckedCandidate[], held: CheckedCandidate[], notes: string[], logos: Set<string>): string {
-  const row = (c: CheckedCandidate, extra: string) => `| ${c.name} | ${c.url} | ${c.github ?? ""} | ${extra} | ${c.source.replace(/^.*?: /, "")} |`;
+  const row = (c: CheckedCandidate, extra: string) => `| ${c.name} | ${c.url} | ${c.github ?? ""} | ${extra} | ${c.source} |`;
   return [
-    `Weekly discovery of CKB projects that are not listed yet, from [CKB Pulse](${PULSE_URL}) and the [CKB Ecosystem Biweekly Update](https://talk.nervos.org/t/9821).`,
+    `Weekly discovery of CKB projects that are not listed yet, from [CKB Pulse](${PULSE_URL}), the [CKB Ecosystem Biweekly Update](${TALK}/t/${TOPIC}) and [Applications & Ecosystem](${TALK}${APPLICATIONS}).`,
     "",
     ...notes.map((n) => `- ${n}`),
     "",
@@ -224,7 +272,8 @@ async function main() {
   const known = knownFrom(projects, ignore);
   const notes: string[] = [];
 
-  const raw = [...(await fromPulse(known.repos, notes)), ...(await fromBiweekly(notes))];
+  const seenTopics = new Set<string>();
+  const raw = [...(await fromPulse(known.repos, notes)), ...(await fromBiweekly(notes, seenTopics)), ...(await fromApplications(notes, seenTopics))];
   const seen = new Set<string>();
   const fresh = raw.filter((c) => {
     const k = siteKey(c.url)!;

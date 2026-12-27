@@ -55,6 +55,38 @@ export function siteKey(url: string): string | undefined {
   return host;
 }
 
+/** Canonical Nervos Talk topic ID, independent of slug or reply number. */
+export function talkTopicId(href: string): string | undefined {
+  try {
+    const url = new URL(href, "https://talk.nervos.org");
+    if (url.origin !== "https://talk.nervos.org") return undefined;
+    const [, section, first, second] = url.pathname.split("/");
+    if (section !== "t") return undefined;
+    const id = /^\d+$/.test(first ?? "") ? first : second;
+    return id && /^\d+$/.test(id) ? id : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export type CategoryTopic = {
+  id: number;
+  category_id: number;
+  pinned?: boolean;
+  bumped_at?: string;
+  last_posted_at?: string;
+  created_at: string;
+};
+
+/** The category listing also includes User Support; only the requested category is inspected. */
+export function categoryTopicPage(topics: CategoryTopic[], categoryId: number, since: number, roundupId: string) {
+  const active = topics.filter((t) => !t.pinned && Date.parse(t.bumped_at ?? t.last_posted_at ?? t.created_at) >= since);
+  return {
+    ids: active.filter((t) => t.category_id === categoryId && String(t.id) !== roundupId).map((t) => String(t.id)),
+    hasRecent: active.length > 0,
+  };
+}
+
 /**
  * The front page of a site rather than an article, store listing or event page on it: path "/" (or one
  * segment on GitHub Pages, where that segment is the site). Used for links found in posts, where deeper
@@ -145,19 +177,23 @@ export type CheckedCandidate = Candidate & {
 export function selectProposals(checked: CheckedCandidate[], known: Known, existingSlugs: Iterable<string>) {
   const takenSlugs = new Set(existingSlugs);
   const acceptedNames = new Set<string>();
+  const acceptedRepos = new Set<string>();
   const proposed: CheckedCandidate[] = [];
   const held: CheckedCandidate[] = [];
 
   for (const c of checked) {
     const key = nameKey(c.name);
+    const repo = c.github?.toLowerCase();
     if (!c.ok) held.push(c);
     else if (isKnown(c, known)) held.push({ ...c, reason: "already listed or ignored" });
     else if (acceptedNames.has(key)) held.push({ ...c, reason: "same name as another proposed project" });
+    else if (repo && acceptedRepos.has(repo)) held.push({ ...c, reason: "same repository as another proposed project" });
     else if (!c.slug) held.push({ ...c, reason: "name does not produce a valid slug" });
     else if (takenSlugs.has(c.slug)) held.push({ ...c, reason: "slug already in use" });
     else {
       takenSlugs.add(c.slug);
       acceptedNames.add(key);
+      if (repo) acceptedRepos.add(repo);
       proposed.push(c);
     }
   }

@@ -4,6 +4,7 @@ import YAML from "yaml";
 import { Project } from "./content/schema";
 import {
   type CheckedCandidate,
+  categoryTopicPage,
   firstSentence,
   githubRepo,
   guessCategories,
@@ -19,6 +20,7 @@ import {
   selectProposals,
   siteKey,
   slugify,
+  talkTopicId,
 } from "./discovery";
 
 test("siteKey: one key per site, GitHub Pages scoped to the repo", () => {
@@ -96,6 +98,42 @@ test("selection still holds candidates that would overwrite a project file", () 
   const { proposed, held } = selectProposals([collision], knownFrom([], []), ["fiber-map"]);
   assert.deepEqual(proposed, []);
   assert.deepEqual(held, [{ ...collision, reason: "slug already in use" }]);
+});
+
+test("forum links use the topic ID, not the slug or post number", () => {
+  for (const href of [
+    "https://talk.nervos.org/t/project/123",
+    "https://talk.nervos.org/t/new-title/123/4",
+    "https://talk.nervos.org/t/123/4",
+    "/t/123",
+  ]) assert.equal(talkTopicId(href), "123");
+  assert.equal(talkTopicId("https://example.org/t/project/123"), undefined);
+  assert.equal(talkTopicId("https://talk.nervos.org/c/applications-ecosystem/70"), undefined);
+});
+
+test("category pages retain recently active topics, excluding pinned, support and the roundup", () => {
+  const recent = "2026-12-24T00:00:00Z";
+  const old = "2026-10-01T00:00:00Z";
+  const cutoff = Date.parse("2026-11-15T00:00:00Z");
+  const topics = [
+    { id: 1, category_id: 70, created_at: old, bumped_at: recent, pinned: true },
+    { id: 2, category_id: 76, created_at: recent },
+    { id: 9821, category_id: 70, created_at: old, bumped_at: recent },
+    { id: 3, category_id: 70, created_at: old, bumped_at: recent },
+    { id: 4, category_id: 70, created_at: recent },
+    { id: 5, category_id: 70, created_at: old },
+  ];
+  assert.deepEqual(categoryTopicPage(topics, 70, cutoff, "9821"), { ids: ["3", "4"], hasRecent: true });
+  assert.deepEqual(categoryTopicPage([topics[0], topics[5]], 70, cutoff, "9821"), { ids: [], hasRecent: false });
+});
+
+test("selection holds alternate URLs and names sharing a repo only after accepting a candidate", () => {
+  const failed = checkedCandidate("First", "https://failed.example", { github: "owner/project", ok: false, reason: "testnet only" });
+  const first = checkedCandidate("New App", "https://new.example", { github: "Owner/Project" });
+  const duplicate = checkedCandidate("Other title", "https://other.example", { github: "owner/project" });
+  const { proposed, held } = selectProposals([failed, first, duplicate], knownFrom([], []), []);
+  assert.deepEqual(proposed, [first]);
+  assert.deepEqual(held, [failed, { ...duplicate, reason: "same repository as another proposed project" }]);
 });
 
 test("networkOf: mainnet only when it says it is live there, or never names testnet", () => {
