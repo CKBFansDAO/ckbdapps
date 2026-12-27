@@ -124,6 +124,8 @@ So what finally got him to take a closer look at CKB?
 
 “I was also getting bored again and looking for something more intellectually stimulating. **CKB was just sitting there waiting for me. =))**”
 
+![](./waiting-for-me.webp)
+
 “So I started digging deeper, learning how it worked and building on it. And I've been doing that ever since.”
 
 ## Because I wanted to use it
@@ -284,6 +286,8 @@ The first thing Tea mentioned was how many people had been involved.
 
 “It's a coordinated effort, and a lot of people have contributed to it. Of course it's very relevant now, and it feels good to see where we are.”
 
+![](./full-circle.webp)
+
 ## How long should the password for a quantum-resistant wallet be?
 
 Most of us have seen these two fields before.
@@ -333,6 +337,8 @@ No one knows for sure. When Tea first came across post-quantum cryptography, he 
 Tea sees things a little differently when it comes to assets people intend to hold for years.
 
 “It's like welcoming bandits to break into your safe just to see if it's bandit-resistant. =))”
+
+![](./before-the-burglar.webp)
 
 There's a further complication for a system that's been running for years.
 
@@ -423,3 +429,5 @@ As we were wrapping up, I asked Tea to sum up, in a sentence or two, what he'd l
 Then he turned the question back on me.
 
 “What do you feel? =)))”
+
+![](./what-do-you-feel.webp)
