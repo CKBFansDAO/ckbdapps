@@ -4,8 +4,8 @@
  *   - the recent posts of the CKB Ecosystem Biweekly Update thread on Nervos Talk
  *   - recent topics in the Applications & Ecosystem category on Nervos Talk
  * Candidates with a working site, not testnet-only and not a demo become starter files in
- * content/projects/ (with --write) for a maintainer to review in a pull request. Everything else is
- * listed in the report with the reason it was held back.
+ * content/projects/ (only with an explicit local --write). By default, this is a read-only
+ * heuristic report, not a listing decision; held-back prototypes may qualify for Proofs.
  *
  *   pnpm discover:projects [--write] [--report <file>]
  * Env: GITHUB_TOKEN (raises the GitHub API limit), PULSE_STATE_URL, BIWEEKLY_TOPIC, DISCOVERY_DAYS.
@@ -245,16 +245,16 @@ function report(proposed: CheckedCandidate[], held: CheckedCandidate[], notes: s
     `## Proposed (${proposed.length})`,
     "",
     proposed.length ? "| Project | Site | GitHub | Categories (guessed) | Found in |\n|---|---|---|---|---|" : "None this week.",
-    ...proposed.map((c) => row(c, `${c.categories.join(", ")}${logos.has(c.slug) ? "" : " · no logo"}`)),
+    ...proposed.map((c) => row(c, `${c.categories.join(", ")}${WRITE && !logos.has(c.slug) ? " · no logo" : ""}`)),
     "",
-    "### Before merging, for each file",
+    "### Editorial checks for Explore leads",
     "",
-    "- [ ] It is live on CKB or Fiber mainnet and usable today (testnet and demos stay on CKB Pulse).",
+    "- [ ] It is live on CKB or Fiber mainnet and usable today. Testnet and prototype leads in Held back may qualify separately for Proofs; check the Proofs inclusion rules.",
     "- [ ] Name, url and tagline are right; the tagline is one plain sentence.",
     "- [ ] Categories fit (the guess is keyword-based); `community: true` only for independent builders.",
     "- [ ] An About text from the project's own site or announcement, facts only.",
     "- [ ] The logo looks right on dark and light, or there is none and the identicon is used.",
-    "- [ ] Not a project for the directory? Delete the file and its logo, and add the site or repo to `content/discovery-ignore.yaml` so it is not proposed again.",
+    "- [ ] Not suitable for either track? A maintainer can record the site or repo in `content/discovery-ignore.yaml` where appropriate.",
     "",
     `## Held back (${held.length})`,
     "",

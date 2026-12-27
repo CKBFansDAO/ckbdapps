@@ -23,7 +23,7 @@ pnpm dev                 # local dev
 pnpm build               # validate content, then next build
 pnpm validate:content    # zod + taxonomy checks, fails on any error
 pnpm check:links         # HEAD every external URL in content (CI weekly, not on every PR)
-pnpm discover:projects   # unlisted CKB projects from CKB Pulse + biweekly update + Applications & Ecosystem; --write adds starter files (CI weekly, draft PR)
+pnpm discover:projects   # unlisted CKB projects from CKB Pulse + biweekly update + Applications & Ecosystem; --write adds starter files only when explicitly requested locally (CI weekly, report only)
 pnpm migrate:legacy      # one-off: legacy JSON -> content/projects/*.md
 pnpm test:e2e            # Playwright smoke tests
 ```
@@ -122,9 +122,11 @@ Legacy cleanup to apply in the migration (confirm the two marked ones with the s
 - `Community-Driven` -> `community: true`, removed from categories
 - `AW` -> keep as-is until the owner says what it stands for (confirm)
 
-### Project discovery (weekly, draft PR)
+### Project discovery (weekly, read-only report + AI-reviewed draft PRs)
 
-`scripts/discover-projects.ts` (rules in `src/lib/discovery.ts`, unit tested) finds projects that are not listed: CKB Pulse repos with a homepage, and product sites linked in recent biweekly updates and active Applications & Ecosystem topics on Nervos Talk. The category scan follows up to six pages and 120 additional topics within the same discovery window; it skips pinned topics, subcategories and roundup topics already checked. Forum topic IDs, site keys, repository and resolved project names prevent duplicates across sources. It drops anything already listed (same site, same domain, same repo or name) or in `content/discovery-ignore.yaml`, holds back testnet-only projects, demos and sites that do not answer or never mention CKB, and writes starter files (no About text) plus a logo from the site's own icon. `.github/workflows/discover.yml` runs it weekly and opens one draft PR at a time. Inclusion bar for merging: live on CKB or Fiber mainnet and usable today; the reviewer writes the About text from the project's own site or announcement and fixes the guessed categories. Never merge a candidate unreviewed.
+`scripts/discover-projects.ts` (rules in `src/lib/discovery.ts`, unit tested) finds projects that are not listed: CKB Pulse repos with a homepage, and product sites linked in recent biweekly updates and active Applications & Ecosystem topics on Nervos Talk. The category scan follows up to six pages and 120 additional topics within the same discovery window; it skips pinned topics, subcategories and roundup topics already checked. Forum topic IDs, site keys, repository and resolved project names prevent duplicates across sources. It drops anything already listed (same site, same domain, same repo or name) or in `content/discovery-ignore.yaml`, holds back testnet-only projects, demos and sites that do not answer or never mention CKB, and can write starter files (no About text) plus a logo from the site's own icon only with an explicit local `--write`. `.github/workflows/discover.yml` runs it weekly with read-only permissions and uploads the report; it never writes project files, pushes branches or creates pull requests. Its heuristics are leads, not an editorial decision.
+
+A separate weekly AI-assisted review reads the original sources, including held-back prototypes, checks the latest catalog, open candidate PRs and ignore list for duplicates, and confirms official identity, website, repository, network, usability and relevant evidence. Explore requires a usable CKB or Fiber mainnet project; Proofs follow the separate testnet inclusion rules below. Draft PRs include factual bilingual taglines, About text grounded in project sources, official logos (verify the rendered size) and supporting evidence. Open at most one reviewable draft PR per track; do not open another for the same track until its existing draft is resolved. Never automatically merge a candidate; a maintainer makes the final decision, including builder consent for Proofs.
 
 ### Testnet proofs (`testnet: true`)
 
