@@ -2,11 +2,17 @@
 name: Quantum Purse
 url: https://www.quantumpurse.org/
 tagline:
-  en: A quantum-resistant CKB wallet that runs in your browser with a built-in CKB light client.
-  zh: 运行在浏览器中的 CKB 抗量子钱包，内置 CKB 轻客户端。
+  en: A quantum-resistant desktop wallet for CKB with a built-in light client.
+  zh: 一款内置轻客户端的 CKB 抗量子桌面钱包。
 categories: [Wallet]
 github: quantumpurse/quantum-purse-v2
-verified: 2026-10-11
+audits:
+  - label: ScaleBit (JS/TS)
+    date: 2025-12-15
+    url: https://scalebit.xyz/reports/Quantum-Purse-Audit-Report-12-15-2025.pdf
+verified: 2026-12-27
 ---
 
-Quantum Purse is a CKB wallet whose funds are locked with a quantum-resistant signature scheme (SPHINCS+). It runs a CKB light client in the browser, so it talks to the chain directly without a heavy install. The wallet completed a security audit in January 2026 and went live on mainnet in February 2026.
+Quantum Purse uses a signature scheme based on SPHINCS+ to protect CKB. Its built-in light client lets users verify blockchain data without running a full node. The desktop wallet is available for Windows, macOS and Linux. The website also offers a browser demo.
+
+The wallet was live on CKB mainnet by February 2026. ScaleBit's December 2025 audit covered the JavaScript and TypeScript code in the original wallet's `src` directory. The Rust rewrite, Quantum Purse V2, was outside the scope of that audit.
